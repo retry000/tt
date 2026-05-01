@@ -1,0 +1,292 @@
+{
+  "name": "iagentmart-image-converter",
+  "version": "0.1.0",
+  "author": "iAgentMart Official",
+  "displayName": "Image Converter",
+  "category": "media",
+  "riskLevel": "medium",
+  "pricing": {
+    "type": "free",
+    "acceptedPayments": []
+  },
+  "permissions": [
+    {
+      "type": "network",
+      "description": "Fetches a user-provided source image URL when sourceImageUrl is used.",
+      "riskLevel": "medium"
+    }
+  ],
+  "entry": {
+    "type": "http",
+    "method": "POST",
+    "url": "https://plugins.iagentmart.example/image-converter/convert",
+    "timeoutMs": 30000
+  },
+  "runtime": {
+    "type": "local_http",
+    "start": "native",
+    "healthPath": "/health",
+    "endpointPath": "/convert"
+  },
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "goal": {
+        "type": "string",
+        "enum": [
+          "web_optimized",
+          "thumbnail",
+          "avatar",
+          "social_square",
+          "jpeg_share",
+          "preserve_transparency",
+          "lossless_png",
+          "avif_small"
+        ],
+        "default": "web_optimized",
+        "description": "High-level conversion goal. Agents should prefer this over low-level image settings."
+      },
+      "sourceImageUrl": {
+        "type": "string",
+        "format": "uri",
+        "description": "Preferred input for AI-generated images. Use a signed or public HTTPS image URL when possible."
+      },
+      "imageUrl": {
+        "type": "string",
+        "format": "uri",
+        "description": "Alias for sourceImageUrl."
+      },
+      "url": {
+        "type": "string",
+        "format": "uri",
+        "description": "Alias for sourceImageUrl."
+      },
+      "sourceImageBase64": {
+        "type": "string",
+        "description": "Inline image data or data URL. Use only for small images because proxy request limits may reject large base64 payloads."
+      },
+      "imageBase64": {
+        "type": "string",
+        "description": "Alias for sourceImageBase64."
+      },
+      "b64_json": {
+        "type": "string",
+        "description": "Alias for sourceImageBase64, matching common AI image API output naming."
+      },
+      "targetFormat": {
+        "type": "string",
+        "enum": ["png", "jpg", "jpeg", "webp", "avif"],
+        "default": "webp"
+      },
+      "format": {
+        "type": "string",
+        "enum": ["png", "jpg", "jpeg", "webp", "avif"],
+        "description": "Alias for targetFormat for agents that naturally use the shorter field name."
+      },
+      "quality": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 100
+      },
+      "maxWidth": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 8192,
+        "description": "Simple resize shortcut. Keeps aspect ratio and does not enlarge by default."
+      },
+      "maxHeight": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 8192,
+        "description": "Simple resize shortcut. Keeps aspect ratio and does not enlarge by default."
+      },
+      "width": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 8192,
+        "description": "Simple resize shortcut."
+      },
+      "height": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 8192,
+        "description": "Simple resize shortcut."
+      },
+      "fit": {
+        "type": "string",
+        "enum": ["cover", "contain", "fill", "inside", "outside"],
+        "default": "inside",
+        "description": "Used with width/height/maxWidth/maxHeight shortcuts."
+      },
+      "withoutEnlargement": {
+        "type": "boolean",
+        "default": true
+      },
+      "resize": {
+        "type": "object",
+        "properties": {
+          "width": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 8192
+          },
+          "height": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 8192
+          },
+          "fit": {
+            "type": "string",
+            "enum": ["cover", "contain", "fill", "inside", "outside"],
+            "default": "inside"
+          },
+          "withoutEnlargement": {
+            "type": "boolean",
+            "default": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "stripMetadata": {
+        "type": "boolean",
+        "default": true
+      },
+      "background": {
+        "type": "string"
+      },
+      "useAs": {
+        "type": "string",
+        "description": "Optional agent-facing purpose label returned in agentResult.useAs."
+      }
+    },
+    "anyOf": [
+      {
+        "required": ["sourceImageUrl"]
+      },
+      {
+        "required": ["imageUrl"]
+      },
+      {
+        "required": ["url"]
+      },
+      {
+        "required": ["sourceImageBase64"]
+      },
+      {
+        "required": ["imageBase64"]
+      },
+      {
+        "required": ["b64_json"]
+      }
+    ],
+    "additionalProperties": false
+  },
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "agentImageUrl": {
+        "type": "string",
+        "description": "Primary field for agents. This is the converted image URL to pass to the next tool."
+      },
+      "agentNextAction": {
+        "type": "string",
+        "description": "Short instruction for the next agent step."
+      },
+      "downloadUrl": {
+        "type": "string"
+      },
+      "checksumSha256": {
+        "type": "string"
+      },
+      "contentType": {
+        "type": "string"
+      },
+      "format": {
+        "type": "string"
+      },
+      "width": {
+        "type": "integer"
+      },
+      "height": {
+        "type": "integer"
+      },
+      "sizeBytes": {
+        "type": "integer"
+      },
+      "conversion": {
+        "type": "object",
+        "properties": {
+          "goal": {
+            "type": "string"
+          },
+          "targetFormat": {
+            "type": "string"
+          },
+          "quality": {
+            "type": ["integer", "null"]
+          },
+          "resized": {
+            "type": "boolean"
+          },
+          "stripMetadata": {
+            "type": "boolean"
+          }
+        },
+        "required": ["goal", "targetFormat", "quality", "resized", "stripMetadata"],
+        "additionalProperties": false
+      },
+      "agentResult": {
+        "type": "object",
+        "properties": {
+          "primaryImageUrl": {
+            "type": "string"
+          },
+          "useAs": {
+            "type": "string"
+          },
+          "isReadyForDownload": {
+            "type": "boolean"
+          }
+        },
+        "required": ["primaryImageUrl", "useAs", "isReadyForDownload"],
+        "additionalProperties": false
+      },
+      "warnings": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      }
+    },
+    "required": [
+      "agentImageUrl",
+      "agentNextAction",
+      "downloadUrl",
+      "checksumSha256",
+      "contentType",
+      "format",
+      "width",
+      "height",
+      "sizeBytes",
+      "conversion",
+      "agentResult",
+      "warnings"
+    ],
+    "additionalProperties": false
+  },
+  "fulfillment": {
+    "type": "digital_asset",
+    "description": "Returns a converted image URL plus checksum and image metadata.",
+    "requiredOutputFields": [
+      "agentImageUrl",
+      "downloadUrl",
+      "checksumSha256",
+      "contentType",
+      "format",
+      "width",
+      "height",
+      "sizeBytes"
+    ],
+    "sensitiveOutput": false
+  }
+}
